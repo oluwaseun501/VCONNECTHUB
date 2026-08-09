@@ -20,14 +20,20 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+    const url = error.config?.url || "";
+
+    const isBoostOrderRequest = url.includes("/boost/order");
+
+    if (status === 401 && !isBoostOrderRequest) {
       localStorage.removeItem("vn_token");
       localStorage.removeItem("vn_user");
+
       const isAdmin = window.location.pathname.startsWith("/admin");
       window.location.href = isAdmin ? "/admin/login" : "/login";
     }
-    return Promise.reject(error);
-  }
-);
 
+    return Promise.reject(error);
+  },
+);
 export default api;

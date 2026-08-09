@@ -1,8 +1,17 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  Zap, Search, Loader2, ExternalLink, RefreshCw,
-  ChevronDown, Info, Lock, CheckCircle2, AlertCircle,
+  Zap,
+  Search,
+  Loader2,
+  ExternalLink,
+  RefreshCw,
+  ChevronDown,
+  Info,
+  Lock,
+  CheckCircle2,
+  AlertCircle,
+  Ban,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import api from "@/lib/axios";
@@ -13,12 +22,15 @@ import SEOHead from "@/components/SEOHead";
 
 // ── Status styles ──────────────────────────────────────────────────────────────
 const STATUS_STYLES = {
-  PENDING:     "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  PROCESSING:  "bg-blue-500/10  text-blue-400  border-blue-500/20",
-  IN_PROGRESS: "bg-blue-500/10  text-blue-400  border-blue-500/20",
-  FINISHED:    "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  CANCELED:    "bg-red-500/10   text-red-400   border-red-500/20",
-  PARTIAL:     "bg-amber-500/10 text-amber-400 border-amber-500/20",
+  PENDING: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+  PROCESSING: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+  IN_PROGRESS: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+  COMPLETED: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+  FINISHED: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+  CANCELED: "bg-red-500/10 text-red-400 border-red-500/20",
+  CANCELLED: "bg-red-500/10 text-red-400 border-red-500/20",
+  FAILED: "bg-red-500/10 text-red-400 border-red-500/20",
+  PARTIAL: "bg-amber-500/10 text-amber-400 border-amber-500/20",
 };
 
 // ── Brand SVG Icons ────────────────────────────────────────────────────────────
@@ -77,89 +89,178 @@ const Icons = {
 
 // ── Platform brand colors ──────────────────────────────────────────────────────
 const PLATFORM_COLOR = {
-  tiktok:    "#000000",
+  tiktok: "#000000",
   instagram: "#E1306C",
-  facebook:  "#1877F2",
-  youtube:   "#FF0000",
-  twitter:   "#000000",
-  whatsapp:  "#25D366",
-  telegram:  "#26A5E4",
-  snapchat:  "#FFFC00",
-  spotify:   "#1DB954",
-  linkedin:  "#0A66C2",
+  facebook: "#1877F2",
+  youtube: "#FF0000",
+  twitter: "#000000",
+  whatsapp: "#25D366",
+  telegram: "#26A5E4",
+  snapchat: "#FFFC00",
+  spotify: "#1DB954",
+  linkedin: "#0A66C2",
 };
 
 // ── Top platforms for Nigeria ─────────────────────────────────────────────────
 const PLATFORMS = [
-  { key: "tiktok",    label: "TikTok",    Icon: Icons.TikTok,    match: ["tiktok"] },
-  { key: "instagram", label: "Instagram", Icon: Icons.Instagram, match: ["instagram"] },
-  { key: "facebook",  label: "Facebook",  Icon: Icons.Facebook,  match: ["facebook"] },
-  { key: "youtube",   label: "YouTube",   Icon: Icons.YouTube,   match: ["youtube"] },
-  { key: "twitter",   label: "Twitter",   Icon: Icons.Twitter,   match: ["twitter", " x "] },
-  { key: "whatsapp",  label: "WhatsApp",  Icon: Icons.WhatsApp,  match: ["whatsapp"] },
-  { key: "telegram",  label: "Telegram",  Icon: Icons.Telegram,  match: ["telegram"] },
-  { key: "snapchat",  label: "Snapchat",  Icon: Icons.Snapchat,  match: ["snapchat"] },
-  { key: "spotify",   label: "Spotify",   Icon: Icons.Spotify,   match: ["spotify"] },
-  { key: "linkedin",  label: "LinkedIn",  Icon: Icons.LinkedIn,  match: ["linkedin"] },
+  { key: "tiktok", label: "TikTok", Icon: Icons.TikTok, match: ["tiktok"] },
+  {
+    key: "instagram",
+    label: "Instagram",
+    Icon: Icons.Instagram,
+    match: ["instagram"],
+  },
+  {
+    key: "facebook",
+    label: "Facebook",
+    Icon: Icons.Facebook,
+    match: ["facebook"],
+  },
+  { key: "youtube", label: "YouTube", Icon: Icons.YouTube, match: ["youtube"] },
+  {
+    key: "twitter",
+    label: "Twitter",
+    Icon: Icons.Twitter,
+    match: ["twitter", " x "],
+  },
+  {
+    key: "whatsapp",
+    label: "WhatsApp",
+    Icon: Icons.WhatsApp,
+    match: ["whatsapp"],
+  },
+  {
+    key: "telegram",
+    label: "Telegram",
+    Icon: Icons.Telegram,
+    match: ["telegram"],
+  },
+  {
+    key: "snapchat",
+    label: "Snapchat",
+    Icon: Icons.Snapchat,
+    match: ["snapchat"],
+  },
+  { key: "spotify", label: "Spotify", Icon: Icons.Spotify, match: ["spotify"] },
+  {
+    key: "linkedin",
+    label: "LinkedIn",
+    Icon: Icons.LinkedIn,
+    match: ["linkedin"],
+  },
 ];
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 const fmt = (n) => `₦${Number(n ?? 0).toLocaleString()}`;
 const formatDate = (d) =>
-  d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
+  d
+    ? new Date(d).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "—";
 
+const TERMINAL_ORDER_STATUSES = new Set([
+  "completed",
+  "partial",
+  "failed",
+  "cancelled",
+  "canceled",
+]);
+
+const normalizeOrderStatus = (status) => String(status || "").toLowerCase();
+
+const orderProgress = (order) => {
+  const rawValue = order?.progressPercent;
+
+  if (rawValue === null || rawValue === undefined || rawValue === "") {
+    return null;
+  }
+
+  const value = Number(rawValue);
+
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : null;
+};
 function matchesPlatform(service, platformKey) {
-  const p = PLATFORMS.find((p) => p.key === platformKey);
-  if (!p) return true;
-  const hay = ((service.category || "") + " " + (service.name || "")).toLowerCase();
-  return p.match.some((kw) => hay.includes(kw));
+  const platform = PLATFORMS.find((p) => p.key === platformKey);
+  if (!platform) return true;
+
+  const name = String(service.name || "").toLowerCase();
+  const category = String(service.category || "").toLowerCase();
+
+  const serviceMentionsAnyPlatform = PLATFORMS.some((item) =>
+    item.match.some((keyword) => name.includes(keyword))
+  );
+
+  if (serviceMentionsAnyPlatform) {
+    return platform.match.some((keyword) => name.includes(keyword));
+  }
+
+  return platform.match.some((keyword) => category.includes(keyword));
 }
 
 // ── 4-box PIN input ───────────────────────────────────────────────────────────
-function PinInput({ value, onChange, disabled }) {
-  const refs = [useRef(), useRef(), useRef(), useRef()];
-  const digits = (value + "    ").slice(0, 4).split("");
+// ── 4-box PIN input ───────────────────────────────────────────────────────────
+function PinInput({ value = "", onChange, disabled = false }) {
+  const refs = useRef([]);
+  const digits = Array.from(
+  { length: 4 },
+  (_, index) => value[index] ?? "",
+);
+
+  const handleInputChange = (i, e) => {
+    const digit = e.target.value.replace(/\D/g, "").slice(-1);
+
+    if (!digit) {
+      onChange(value.slice(0, i) + value.slice(i + 1));
+      return;
+    }
+
+    const next = value.slice(0, i) + digit + value.slice(i + 1);
+    onChange(next.slice(0, 4));
+
+    if (i < 3) {
+      refs.current[i + 1]?.focus();
+    }
+  };
 
   const handleKey = (i, e) => {
-    const d = e.key.replace(/\D/g, "");
-    if (d) {
-      const next = value.slice(0, i) + d + value.slice(i + 1);
-      onChange(next.slice(0, 4));
-      if (i < 3) refs[i + 1].current?.focus();
-    } else if (e.key === "Backspace") {
-      onChange(value.slice(0, i) + value.slice(i + 1));
-      if (i > 0) refs[i - 1].current?.focus();
+    if (e.key === "Backspace" && !digits[i] && i > 0) {
+      refs.current[i - 1]?.focus();
     }
   };
 
   return (
     <div className="flex gap-3 justify-center">
-      {refs.map((ref, i) => (
+      {digits.map((digit, i) => (
         <input
           key={i}
-          ref={ref}
+          ref={(element) => {
+            refs.current[i] = element;
+          }}
           type="password"
           inputMode="numeric"
           maxLength={1}
-          value={digits[i].trim()}
-          onChange={() => {}}
+          value={digit}
+          onChange={(e) => handleInputChange(i, e)}
           onKeyDown={(e) => handleKey(i, e)}
           disabled={disabled}
-          className={`w-12 h-12 rounded-xl border text-center text-xl font-bold text-foreground outline-none transition-all
-            ${digits[i].trim()
+          className={`w-12 h-12 rounded-xl border text-center text-xl font-bold text-foreground outline-none transition-all ${
+            digit
               ? "bg-fuchsia-500/10 border-fuchsia-500/60 shadow-[0_0_0_2px_rgba(217,70,239,0.15)]"
-              : "bg-white/[0.04] border-border"}
-            focus:border-fuchsia-500/60 focus:shadow-[0_0_0_2px_rgba(217,70,239,0.15)]
-            disabled:opacity-40 disabled:cursor-not-allowed`}
+              : "bg-white/[0.04] border-border"
+          } focus:border-fuchsia-500/60 focus:shadow-[0_0_0_2px_rgba(217,70,239,0.15)] disabled:opacity-40 disabled:cursor-not-allowed`}
         />
       ))}
     </div>
   );
 }
 
+
+
 // ── Select wrapper ─────────────────────────────────────────────────────────────
 function Select({ value, onChange, options, placeholder, disabled }) {
-
   return (
     <div className="relative">
       <select
@@ -170,7 +271,11 @@ function Select({ value, onChange, options, placeholder, disabled }) {
           text-foreground outline-none focus:border-fuchsia-500/50 transition-all
           appearance-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
       >
-        <option value="" disabled className="bg-background text-muted-foreground">
+        <option
+          value=""
+          disabled
+          className="bg-background text-muted-foreground"
+        >
           {placeholder}
         </option>
         {options.map((o) => (
@@ -207,14 +312,14 @@ export default function BoostingPage() {
   const [showFundModal, setShowFundModal] = useState(false);
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
-
+  const [historyError, setHistoryError] = useState("");
   // ── Fetch services ────────────────────────────────────────────────────────
   useEffect(() => {
     api
       .get("/boost/services")
       .then((res) => {
         const data = res.data;
-        setServices(Array.isArray(data) ? data : data?.services ?? []);
+        setServices(Array.isArray(data) ? data : (data?.services ?? []));
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -224,23 +329,29 @@ export default function BoostingPage() {
   useEffect(() => {
     if (services.length === 0) return;
     const svcs = services.filter((s) => matchesPlatform(s, activePlatform));
-    const cats = [...new Set(svcs.map((s) => s.category).filter(Boolean))].sort();
+    const cats = [
+      ...new Set(svcs.map((s) => s.category).filter(Boolean)),
+    ].sort();
     const firstCat = cats[0] ?? "";
     setSelectedCategory(firstCat);
     const firstSvc = svcs.find((s) => s.category === firstCat);
     setSelectedServiceId(firstSvc?._id ?? "");
-    setLink(""); setQuantity(""); setPin("");
-    setOrderError(""); setOrderSuccess("");
+    setLink("");
+    setQuantity("");
+    setPin("");
+    setOrderError("");
+    setOrderSuccess("");
   }, [services, activePlatform]);
 
   // ── Fetch history ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (tab !== "history" || history.length > 0) return;
     setHistoryLoading(true);
-    api.get("/boost/orders")
+    api
+      .get("/boost/orders")
       .then((res) => {
         const data = res.data;
-        setHistory(Array.isArray(data) ? data : data?.orders ?? []);
+        setHistory(Array.isArray(data) ? data : (data?.orders ?? []));
       })
       .catch(() => {})
       .finally(() => setHistoryLoading(false));
@@ -248,17 +359,20 @@ export default function BoostingPage() {
 
   // ── Derived data ──────────────────────────────────────────────────────────
   const availablePlatforms = useMemo(
-    () => PLATFORMS.filter((p) => services.some((s) => matchesPlatform(s, p.key))),
-    [services]
+    () =>
+      PLATFORMS.filter((p) => services.some((s) => matchesPlatform(s, p.key))),
+    [services],
   );
 
   const platformServices = useMemo(
     () => services.filter((s) => matchesPlatform(s, activePlatform)),
-    [services, activePlatform]
+    [services, activePlatform],
   );
 
   const categories = useMemo(() => {
-    const raw = [...new Set(platformServices.map((s) => s.category).filter(Boolean))].sort();
+    const raw = [
+      ...new Set(platformServices.map((s) => s.category).filter(Boolean)),
+    ].sort();
     return catSearch.trim()
       ? raw.filter((c) => c.toLowerCase().includes(catSearch.toLowerCase()))
       : raw;
@@ -266,40 +380,50 @@ export default function BoostingPage() {
 
   const categoryServices = useMemo(
     () => platformServices.filter((s) => s.category === selectedCategory),
-    [platformServices, selectedCategory]
+    [platformServices, selectedCategory],
   );
 
   const selectedService = useMemo(
     () => categoryServices.find((s) => s._id === selectedServiceId) ?? null,
-    [categoryServices, selectedServiceId]
+    [categoryServices, selectedServiceId],
   );
 
-  const unitPrice = selectedService?.ngnPrice ?? selectedService?.customPrice ?? 0;
+  const unitPrice =
+    selectedService?.ngnPrice ?? selectedService?.customPrice ?? 0;
   const totalPrice =
-    selectedService && quantity ? ((unitPrice / 1000) * Number(quantity)).toFixed(2) : null;
+    selectedService && quantity
+      ? ((unitPrice / 1000) * Number(quantity)).toFixed(2)
+      : null;
 
   const handleCategoryChange = (cat) => {
     setSelectedCategory(cat);
     const first = platformServices.find((s) => s.category === cat);
     setSelectedServiceId(first?._id ?? "");
-    setLink(""); setQuantity(""); setPin("");
-    setOrderError(""); setOrderSuccess("");
+    setLink("");
+    setQuantity("");
+    setPin("");
+    setOrderError("");
+    setOrderSuccess("");
   };
 
   const handleServiceChange = (id) => {
     setSelectedServiceId(id);
-    setLink(""); setQuantity(""); setPin("");
-    setOrderError(""); setOrderSuccess("");
+    setLink("");
+    setQuantity("");
+    setPin("");
+    setOrderError("");
+    setOrderSuccess("");
   };
 
-  const canPlace = selectedService && link.trim() && quantity && pin.length === 4 && !placing;
+  const canPlace =
+    selectedService && link.trim() && quantity && pin.length === 4 && !placing;
 
   const handlePlaceOrder = async () => {
     if (!canPlace) return;
     const qty = Number(quantity);
     if (qty < selectedService.minOrder || qty > selectedService.maxOrder) {
       setOrderError(
-        `Quantity must be between ${selectedService.minOrder.toLocaleString()} and ${selectedService.maxOrder.toLocaleString()}`
+        `Quantity must be between ${selectedService.minOrder.toLocaleString()} and ${selectedService.maxOrder.toLocaleString()}`,
       );
       return;
     }
@@ -309,13 +433,20 @@ export default function BoostingPage() {
       await api.post(
         "/boost/order",
         { serviceId: selectedService._id, link: link.trim(), quantity: qty },
-        { headers: { "x-transaction-pin": pin } }
+        { headers: { "x-transaction-pin": pin } },
       );
-      setOrderSuccess("Order placed! Check your order history for status updates.");
-      setLink(""); setQuantity(""); setPin("");
+      setOrderSuccess(
+        "Order placed! Check your order history for status updates.",
+      );
+      setLink("");
+      setQuantity("");
+      setPin("");
       setHistory([]);
     } catch (err) {
-      setOrderError(err.response?.data?.message || "Failed to place order. Check your PIN or wallet balance.");
+      setOrderError(
+        err.response?.data?.message ||
+          "Failed to place order. Check your PIN or wallet balance.",
+      );
     } finally {
       setPlacing(false);
     }
@@ -324,26 +455,97 @@ export default function BoostingPage() {
   const refreshHistory = () => {
     setHistory([]);
     setHistoryLoading(true);
-    api.get("/boost/orders")
+    api
+      .get("/boost/orders")
       .then((res) => {
         const data = res.data;
-        setHistory(Array.isArray(data) ? data : data?.orders ?? []);
+        setHistory(Array.isArray(data) ? data : (data?.orders ?? []));
       })
       .catch(() => {})
       .finally(() => setHistoryLoading(false));
   };
+
+  const refreshSingleOrder = async (id) => {
+    try {
+      const res = await api.get(`/boost/orders/${id}`);
+      const updated = res.data?.order;
+
+      if (!updated) return;
+
+      setHistory((prev) =>
+        prev.map((item) => (item._id === id ? updated : item)),
+      );
+    } catch {
+      // Keep the existing order list visible if one status check fails.
+    }
+  };
+
+  const cancelOrder = async (order) => {
+    if (!order?.canUserCancel || placing) return;
+
+    const confirmed = window.confirm(
+      "Cancel this order? It will be refunded only after the provider confirms cancellation.",
+    );
+
+    if (!confirmed) return;
+
+    setHistoryLoading(true);
+    setHistoryError("");
+
+    try {
+      const res = await api.post(`/boost/orders/${order._id}/cancel`);
+      const updated = res.data?.order;
+
+      if (updated) {
+        setHistory((prev) =>
+          prev.map((item) => (item._id === order._id ? updated : item)),
+        );
+      } else {
+        await refreshHistory();
+      }
+    } catch (err) {
+      setHistoryError(
+        err.response?.data?.message ||
+          "The order could not be cancelled. Please refresh and try again.",
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (tab !== "history" || history.length === 0) {
+      return undefined;
+    }
+
+    const activeOrders = history.filter(
+      (order) =>
+        !TERMINAL_ORDER_STATUSES.has(normalizeOrderStatus(order.status)),
+    );
+
+    if (activeOrders.length === 0) {
+      return undefined;
+    }
+
+    const timer = window.setInterval(() => {
+      activeOrders.forEach((order) => {
+        refreshSingleOrder(order._id);
+      });
+    }, 30000);
+
+    return () => window.clearInterval(timer);
+  }, [tab, history]);
 
   const activePlatformObj = PLATFORMS.find((p) => p.key === activePlatform);
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <DashboardLayout>
-
       <SEOHead
-      title="Buy SMM Services Nigeria – TikTok, Instagram, YouTube | VConnectHub"
-      description="Get real TikTok followers, Instagram likes and YouTube views instantly. Nigeria's #1 SMM panel."
-      url="https://www.vconnecthub.com/boosting"
-    />
+        title="Buy SMM Services Nigeria – TikTok, Instagram, YouTube | VConnectHub"
+        description="Get real TikTok followers, Instagram likes and YouTube views instantly. Nigeria's #1 SMM panel."
+        url="https://www.vconnecthub.com/boosting"
+      />
       {/* Wallet bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-white/[0.03] border border-border mb-6">
         <div>
@@ -351,7 +553,8 @@ export default function BoostingPage() {
             Wallet Balance
           </p>
           <p className="text-2xl font-bold text-foreground mt-0.5 tracking-tight">
-            ₦{Number(user?.walletBalance ?? user?.balance ?? 0).toLocaleString()}
+            ₦
+            {Number(user?.walletBalance ?? user?.balance ?? 0).toLocaleString()}
           </p>
         </div>
         <button
@@ -366,7 +569,6 @@ export default function BoostingPage() {
       </div>
 
       <div className="max-w-2xl mx-auto px-4 pb-16 space-y-4">
-
         {/* Page header + tabs */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -374,17 +576,26 @@ export default function BoostingPage() {
               <Zap className="w-4 h-4 text-fuchsia-400" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base font-bold text-foreground tracking-tight leading-none">Place Order</h1>
-              <p className="text-xs text-muted-foreground mt-0.5">Social media growth services</p>
+              <h1 className="text-base font-bold text-foreground tracking-tight leading-none">
+                Place Order
+              </h1>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Social media growth services
+              </p>
             </div>
           </div>
           <div className="flex gap-0.5 p-1 rounded-xl bg-white/[0.03] border border-border flex-shrink-0">
-            {[["order", "New Order"], ["history", "My Orders"]].map(([val, label]) => (
+            {[
+              ["order", "New Order"],
+              ["history", "My Orders"],
+            ].map(([val, label]) => (
               <button
                 key={val}
                 onClick={() => setTab(val)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-                  tab === val ? "bg-fuchsia-600 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  tab === val
+                    ? "bg-fuchsia-600 text-white shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {label}
@@ -402,7 +613,9 @@ export default function BoostingPage() {
                 {loading ? (
                   <div className="flex items-center gap-2 py-2">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-fuchsia-400" />
-                    <span className="text-xs text-muted-foreground">Loading…</span>
+                    <span className="text-xs text-muted-foreground">
+                      Loading…
+                    </span>
                   </div>
                 ) : (
                   availablePlatforms.map((p) => {
@@ -412,7 +625,15 @@ export default function BoostingPage() {
                       <button
                         key={p.key}
                         onClick={() => setActivePlatform(p.key)}
-                        style={isActive ? { backgroundColor: brandColor, borderColor: brandColor, color: "#fff" } : {}}
+                        style={
+                          isActive
+                            ? {
+                                backgroundColor: brandColor,
+                                borderColor: brandColor,
+                                color: "#fff",
+                              }
+                            : {}
+                        }
                         className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold
                           whitespace-nowrap border transition-all flex-shrink-0 ${
                             isActive
@@ -420,7 +641,11 @@ export default function BoostingPage() {
                               : "bg-white/[0.03] text-muted-foreground border-border hover:text-foreground hover:bg-white/[0.06]"
                           }`}
                       >
-                        <span style={isActive ? { color: "#fff" } : { color: brandColor }}>
+                        <span
+                          style={
+                            isActive ? { color: "#fff" } : { color: brandColor }
+                          }
+                        >
                           <p.Icon size={14} />
                         </span>
                         {p.label}
@@ -433,7 +658,6 @@ export default function BoostingPage() {
 
             {/* Form card */}
             <div className="rounded-2xl border border-border bg-white/[0.02] overflow-hidden divide-y divide-border/60">
-
               {/* Search categories */}
               <div className="px-5 py-4">
                 <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-2">
@@ -459,7 +683,9 @@ export default function BoostingPage() {
                 {loading ? (
                   <div className="flex items-center gap-2 h-11">
                     <Loader2 className="w-4 h-4 animate-spin text-fuchsia-400" />
-                    <span className="text-sm text-muted-foreground">Loading services…</span>
+                    <span className="text-sm text-muted-foreground">
+                      Loading services…
+                    </span>
                   </div>
                 ) : (
                   <Select
@@ -497,7 +723,13 @@ export default function BoostingPage() {
                   <div className="rounded-xl border border-fuchsia-500/20 bg-fuchsia-500/[0.06] p-4">
                     <div className="flex items-center gap-2 mb-3">
                       {activePlatformObj && (
-                        <span style={{ color: PLATFORM_COLOR[activePlatformObj.key] ?? "#a855f7" }}>
+                        <span
+                          style={{
+                            color:
+                              PLATFORM_COLOR[activePlatformObj.key] ??
+                              "#a855f7",
+                          }}
+                        >
                           <activePlatformObj.Icon size={14} />
                         </span>
                       )}
@@ -512,23 +744,38 @@ export default function BoostingPage() {
                       {[
                         "Link your profile or post URL",
                         `Min: ${selectedService.minOrder?.toLocaleString()} | Max: ${selectedService.maxOrder?.toLocaleString()}`,
-                        null, // price — rendered separately
-                        "Orders cannot be cancelled after placement",
+                        null,
+                        selectedService.canCancel
+                          ? "Eligible orders can be cancelled within 2 minutes of placement"
+                          : "This service cannot be cancelled after placement",
                       ].map((item, i) =>
                         i === 2 ? (
-                          <li key={i} className="text-xs text-muted-foreground flex gap-2">
-                            <span className="text-fuchsia-400/50 flex-shrink-0">•</span>
+                          <li
+                            key={i}
+                            className="text-xs text-muted-foreground flex gap-2"
+                          >
+                            <span className="text-fuchsia-400/50 flex-shrink-0">
+                              •
+                            </span>
                             Price per 1,000:{" "}
                             <span className="font-semibold text-fuchsia-300">
-                              {fmt(selectedService.ngnPrice ?? selectedService.customPrice)}
+                              {fmt(
+                                selectedService.ngnPrice ??
+                                  selectedService.customPrice,
+                              )}
                             </span>
                           </li>
                         ) : (
-                          <li key={i} className="text-xs text-muted-foreground flex gap-2">
-                            <span className="text-fuchsia-400/50 flex-shrink-0">•</span>
+                          <li
+                            key={i}
+                            className="text-xs text-muted-foreground flex gap-2"
+                          >
+                            <span className="text-fuchsia-400/50 flex-shrink-0">
+                              •
+                            </span>
                             {item}
                           </li>
-                        )
+                        ),
                       )}
                     </ul>
                   </div>
@@ -629,13 +876,24 @@ export default function BoostingPage() {
                       transition-all flex items-center justify-center gap-2
                       shadow-lg shadow-fuchsia-500/20"
                   >
-                    {placing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-                    {placing ? "Placing Order…" : totalPrice ? `Place Order · ${fmt(totalPrice)}` : "Place Order"}
+                    {placing ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Zap className="w-4 h-4" />
+                    )}
+                    {placing
+                      ? "Placing Order…"
+                      : totalPrice
+                        ? `Place Order · ${fmt(totalPrice)}`
+                        : "Place Order"}
                   </button>
                   <p className="text-center text-xs text-muted-foreground mt-3">
                     Your balance:{" "}
                     <span className="font-semibold text-foreground">
-                      ₦{Number(user?.walletBalance ?? user?.balance ?? 0).toLocaleString()}
+                      ₦
+                      {Number(
+                        user?.walletBalance ?? user?.balance ?? 0,
+                      ).toLocaleString()}
                     </span>
                   </p>
                 </div>
@@ -645,7 +903,9 @@ export default function BoostingPage() {
               {loading && (
                 <div className="px-5 py-10 flex flex-col items-center gap-2">
                   <Loader2 className="w-5 h-5 animate-spin text-fuchsia-400" />
-                  <p className="text-sm text-muted-foreground">Loading services…</p>
+                  <p className="text-sm text-muted-foreground">
+                    Loading services…
+                  </p>
                 </div>
               )}
             </div>
@@ -656,7 +916,9 @@ export default function BoostingPage() {
         {tab === "history" && (
           <div className="rounded-2xl border border-border overflow-hidden">
             <div className="px-5 py-4 flex items-center justify-between border-b border-border">
-              <h2 className="text-sm font-bold text-foreground tracking-tight">My Boost Orders</h2>
+              <h2 className="text-sm font-bold text-foreground tracking-tight">
+                My Boost Orders
+              </h2>
               <button
                 onClick={refreshHistory}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
@@ -664,6 +926,11 @@ export default function BoostingPage() {
                 <RefreshCw className="w-3.5 h-3.5" /> Refresh
               </button>
             </div>
+            {historyError && (
+              <div className="mx-5 mt-4 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+                {historyError}
+              </div>
+            )}
             {historyLoading ? (
               <div className="flex items-center justify-center py-16">
                 <Loader2 className="w-5 h-5 animate-spin text-fuchsia-400" />
@@ -673,19 +940,37 @@ export default function BoostingPage() {
                 <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center">
                   <Zap className="w-4 h-4 text-muted-foreground" />
                 </div>
-                <p className="text-sm text-muted-foreground">No boost orders yet</p>
+                <p className="text-sm text-muted-foreground">
+                  No boost orders yet
+                </p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border text-muted-foreground uppercase tracking-widest text-[10px]">
-                      <th className="text-left px-5 py-3 font-semibold">Service</th>
-                      <th className="text-left px-4 py-3 font-semibold hidden md:table-cell">Link</th>
+                      <th className="text-left px-5 py-3 font-semibold">
+                        Service
+                      </th>
+                      <th className="text-left px-4 py-3 font-semibold hidden md:table-cell">
+                        Link
+                      </th>
                       <th className="text-left px-4 py-3 font-semibold">Qty</th>
-                      <th className="text-left px-4 py-3 font-semibold">Status</th>
-                      <th className="text-left px-4 py-3 font-semibold hidden lg:table-cell">Date</th>
-                      <th className="text-right px-5 py-3 font-semibold">Charge</th>
+                      <th className="text-left px-4 py-3 font-semibold">
+                        Status
+                      </th>
+                      <th className="text-left px-4 py-3 font-semibold">
+                        Progress
+                      </th>
+                      <th className="text-left px-4 py-3 font-semibold hidden lg:table-cell">
+                        Date
+                      </th>
+                      <th className="text-right px-5 py-3 font-semibold">
+                        Charge
+                      </th>
+                      <th className="text-right px-5 py-3 font-semibold">
+                        Action
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -698,26 +983,79 @@ export default function BoostingPage() {
                       >
                         <td className="px-5 py-3.5 text-foreground max-w-[140px]">
                           <span className="block truncate font-medium">
-                            {typeof o.service === "object" ? o.service?.name : o.serviceName ?? "—"}
+                            {typeof o.service === "object"
+                              ? o.service?.name
+                              : (o.serviceName ?? "—")}
                           </span>
                         </td>
                         <td className="px-4 py-3.5 hidden md:table-cell max-w-[120px]">
-                          <a href={o.link} target="_blank" rel="noreferrer"
-                            className="text-fuchsia-400 hover:underline flex items-center gap-1 truncate">
-                            {o.link} <ExternalLink className="w-3 h-3 flex-shrink-0" />
+                          <a
+                            href={o.link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-fuchsia-400 hover:underline flex items-center gap-1 truncate"
+                          >
+                            {o.link}{" "}
+                            <ExternalLink className="w-3 h-3 flex-shrink-0" />
                           </a>
                         </td>
-                        <td className="px-4 py-3.5 text-foreground font-medium">{o.quantity?.toLocaleString()}</td>
+                        <td className="px-4 py-3.5 text-foreground font-medium">
+                          {o.quantity?.toLocaleString()}
+                        </td>
                         <td className="px-4 py-3.5">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
-                            STATUS_STYLES[o.status] ?? "bg-white/5 text-muted-foreground border-border"
-                          }`}>
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                              STATUS_STYLES[
+                                String(o.status || "").toUpperCase()
+                              ] ??
+                              "bg-white/5 text-muted-foreground border-border"
+                            }`}
+                          >
                             {o.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5 text-muted-foreground hidden lg:table-cell">{formatDate(o.createdAt)}</td>
+
+                        <td className="px-4 py-3.5 min-w-[130px]">
+                          {orderProgress(o) !== null ? (
+                            <div>
+                              <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 to-violet-500 transition-all"
+                                  style={{ width: `${orderProgress(o)}%` }}
+                                />
+                              </div>
+
+                              <div className="mt-1 text-[10px] text-muted-foreground">
+                                {orderProgress(o)}% complete
+                                {o.remains !== undefined && o.remains !== null
+                                  ? ` · ${Number(o.remains).toLocaleString()} remaining`
+                                  : ""}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">
+                              Waiting...
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-muted-foreground hidden lg:table-cell">
+                          {formatDate(o.createdAt)}
+                        </td>
                         <td className="px-5 py-3.5 text-right font-bold text-red-400">
-                          -{fmt(o.charge ?? o.totalPrice ?? 0)}
+                          -{fmt(o.amount ?? o.charge ?? o.totalPrice ?? 0)}
+                        </td>
+                        <td className="px-5 py-3.5 text-right">
+                          {o.canUserCancel && (
+                            <button
+                              type="button"
+                              onClick={() => cancelOrder(o)}
+                              disabled={historyLoading}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 disabled:opacity-50 text-xs"
+                            >
+                              <Ban className="w-3 h-3" />
+                              Cancel
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -729,7 +1067,9 @@ export default function BoostingPage() {
         )}
       </div>
 
-      {showFundModal && <FundWalletModal onClose={() => setShowFundModal(false)} />}
+      {showFundModal && (
+        <FundWalletModal onClose={() => setShowFundModal(false)} />
+      )}
     </DashboardLayout>
   );
 }

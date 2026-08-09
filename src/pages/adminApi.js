@@ -113,14 +113,25 @@ export const updateSMMService = (id, data) =>
   adminApi.patch(`/api/admin/smm-providers/services/${id}`, data);
 
 // Boost Orders
-export const getAdminBoostOrders = () =>
-  adminApi.get("/api/admin/boost-orders");
+export const getAdminBoostOrders = (params) =>
+  adminApi.get("/api/admin/boost-orders", { params });
 export const getAllBoostOrders = (params) =>
   adminApi.get("/api/admin/boost-orders", { params });
 
 export const getBoostingServices = (params) =>
-  adminApi.get("/api/boosting/services", { params });
-export const getBoostingCategories = () =>
-  adminApi.get("/api/boosting/categories");
+  adminApi.get("/boost/services", { params });
+// export const getBoostingCategories = () =>
+//   adminApi.get("/api/boosting/categories");
+
+export const refreshAdminBoostOrder = (id) =>
+  adminApi.post(`/api/admin/boost-orders/${id}/refresh`);
+
+export const cancelAdminBoostOrder = (id) =>
+  adminApi.post(`/api/admin/boost-orders/${id}/cancel`);
+
+export const resetSMMServiceMarkup = (id) =>
+  adminApi.patch(`/api/admin/smm-providers/services/${id}`, {
+    priceSource: "markup",
+  });
 
 export default adminApi;
