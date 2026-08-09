@@ -104,6 +104,7 @@ export default function Transfer() {
     }
   };
 
+  
   const handleAmount = () => {
     const amt = parseFloat(amount);
     if (!amount || isNaN(amt) || amt <= 0) return;
