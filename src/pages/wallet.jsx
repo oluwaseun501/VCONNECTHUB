@@ -34,13 +34,20 @@ const fmtTime = (val) => {
   return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 };
 
+/* Friendly label for a status ("review" is shown as "Under review") */
+const statusLabel = (status) => {
+  const s = (status || "").toLowerCase();
+  if (s === "review") return "Under review";
+  return status || "unknown";
+};
+
 /* ── Status badge ── */
 function StatusBadge({ status }) {
   const s = (status || "").toLowerCase();
   const styles =
     s === "completed" || s === "success" || s === "successful"
       ? { background: "rgba(16,185,129,0.12)",  color: "#10b981", border: "1px solid rgba(16,185,129,0.25)" }
-      : s === "pending"
+      : s === "pending" || s === "review"
       ? { background: "rgba(245,158,11,0.12)",  color: "#f59e0b", border: "1px solid rgba(245,158,11,0.25)" }
       : s === "failed"
       ? { background: "rgba(239,68,68,0.12)",   color: "#ef4444", border: "1px solid rgba(239,68,68,0.25)" }
@@ -48,7 +55,7 @@ function StatusBadge({ status }) {
 
   return (
     <span className="px-2 py-1 rounded text-xs font-medium capitalize" style={styles}>
-      {status || "unknown"}
+      {statusLabel(status)}
     </span>
   );
 }
@@ -82,14 +89,11 @@ function TxDetailModal({ tx, isOpen, onClose }) {
   const s         = (tx?.status || "").toLowerCase();
   const dateRaw   = tx?.createdAt || tx?.date;
 
-  const StatusIcon  =
-    s === "completed" || s === "success" || s === "successful" ? CheckCircle2
-    : s === "pending" ? Clock
-    : XCircle;
-  const statusColor =
-    s === "completed" || s === "success" || s === "successful" ? "#10b981"
-    : s === "pending" ? "#f59e0b"
-    : "#ef4444";
+  const isDone    = s === "completed" || s === "success" || s === "successful";
+  const isWaiting = s === "pending" || s === "review";
+
+  const StatusIcon  = isDone ? CheckCircle2 : isWaiting ? Clock : XCircle;
+  const statusColor = isDone ? "#10b981" : isWaiting ? "#f59e0b" : "#ef4444";
 
   const rows = tx ? [
     { icon: Hash,     label: "Reference",   value: tx.reference || tx._id || "—", copyable: true },
@@ -163,7 +167,9 @@ function TxDetailModal({ tx, isOpen, onClose }) {
 
               <div className="flex items-center gap-2">
                 <StatusIcon className="w-4 h-4" style={{ color: statusColor }} />
-                <span className="text-sm font-medium capitalize" style={{ color: statusColor }}>{tx.status}</span>
+                <span className="text-sm font-medium capitalize" style={{ color: statusColor }}>
+                  {statusLabel(tx.status)}
+                </span>
               </div>
             </div>
 
@@ -190,6 +196,13 @@ function TxDetailModal({ tx, isOpen, onClose }) {
                   </div>
                 </div>
               ))}
+
+              {/* Help text for payments that are not finished yet */}
+              {s === "review" && (
+                <p className="text-xs text-muted-foreground rounded-lg p-3" style={{ background: "rgba(245,158,11,0.08)" }}>
+                  This payment is being checked by our team. Contact support with the reference above if it takes long.
+                </p>
+              )}
 
               <div className="pt-2 border-t border-border">
                 <div className="flex items-center justify-between text-xs text-muted-foreground/60">
