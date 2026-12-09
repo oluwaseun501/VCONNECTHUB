@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Phone, Wallet, Settings, LogOut, KeyRound, ArrowLeftRight, ShoppingCart, List, X, Zap } from "lucide-react";
+import { LayoutDashboard, Phone, Wallet, Settings, LogOut, KeyRound, ArrowLeftRight, ShoppingCart, List, X, Zap, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -8,7 +8,8 @@ const links = [
   { name: "Dashboard",        href: "/dashboard",       icon: LayoutDashboard },
   { name: "Virtual Numbers",  href: "/purchase-number", icon: ShoppingCart },
   { name: "My Numbers",       href: "/my-numbers",      icon: List },
-  { name: "Social Boost",     href: "/boosting",        icon: Zap },        // ← add this
+  { name: "Social Boost",     href: "/boosting",        icon: Zap },        
+  { name: "Bills & Airtime",     href: "/bills",         icon: Receipt },              
   { name: "Wallet & Billing", href: "/wallet",          icon: Wallet },
   { name: "Transfer Funds",   href: "/transfer",        icon: ArrowLeftRight },
   { name: "Set PIN",          href: "/set-pin",         icon: KeyRound },
@@ -40,7 +41,9 @@ export function Sidebar({ open, onClose }) {
       <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
         {links.map((link) => {
           const Icon = link.icon;
-          const isActive = location === link.href;
+          const isActive =
+  location === link.href ||
+  (link.href === "/bills" && location.startsWith("/bills"));
           const isPinLink = link.href === "/set-pin";
 
           return (

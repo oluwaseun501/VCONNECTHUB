@@ -2,7 +2,7 @@ import React from "react";
 import { Link, useLocation } from "wouter";
 
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, Users, Phone, ArrowLeftRight, Settings, LogOut, ShieldCheck, X, Plug2, DollarSign, Zap, ShoppingCart, TrendingUp } from "lucide-react";
+import { LayoutDashboard, Users, Phone, ArrowLeftRight, Settings, LogOut, ShieldCheck, X, Plug2, DollarSign, Zap, ShoppingCart, TrendingUp, Smartphone } from "lucide-react";
 
 
 const links = [
@@ -15,6 +15,7 @@ const links = [
   { name: "SMM Providers",      href: "/admin/smm-providers",     icon: Zap },
   { name: "Pricing",            href: "/admin/pricing",           icon: DollarSign },
   { name: "Boost Pricing",      href: "/admin/boost-pricing",     icon: TrendingUp },
+  { name: "Airtime & Data",     href: "/admin/bill-pricing",      icon: Smartphone },
   { name: "Settings",           href: "/admin/settings",          icon: Settings },
 ];
 

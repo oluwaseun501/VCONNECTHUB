@@ -26,11 +26,11 @@ const ACTIVATION_FEE  = 1000;
 const SERVICES = [
   { key: "numbers",   title: "Virtual Numbers",  desc: "Get SMS numbers for 50+ countries at the cheapest price", path: "/purchase-number", icon: Phone,   status: "live" },
   { key: "boost",     title: "Boost Account",    desc: "Grow your followers, likes and views",                    path: "/boosting",  icon: Zap,           status: "live" },
+  { key: "bills",     title: "Bills & Airtime",  desc: "Airtime, data, electricity and TV",                       path: "/bills",     icon: Receipt,       status: "live" },
   { key: "freelance", title: "Freelance & Gigs", desc: "Post your work or hire someone, payments protected",      path: "/freelance", icon: Briefcase,     status: "soon", requiresActivation: true },
   { key: "earn",      title: "Earn Money",       desc: "Complete simple online tasks and get paid",               path: "/earn",      icon: Coins,         status: "soon", requiresActivation: true },
   { key: "ads",       title: "Advertise",        desc: "Promote your business to people ready to engage",         path: "/ads",       icon: Megaphone,     status: "soon", requiresActivation: true },
   { key: "learn",     title: "Learn",            desc: "AI, marketing and trending skills",                       path: "/learn",     icon: GraduationCap, status: "soon" },
-  { key: "bills",     title: "Bills & Airtime",  desc: "Airtime, data, electricity and TV",                       path: "/bills",     icon: Receipt,       status: "soon" },
   { key: "products",  title: "Digital Products", desc: "Templates, logos and tools",                              path: "/products",  icon: ShoppingBag,   status: "soon" },
 ];
 

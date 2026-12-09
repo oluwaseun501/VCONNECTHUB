@@ -48,6 +48,7 @@ import AdminPricing from "@/pages/adminPricing";
 import AdminSMMProviders from "@/pages/AdminSMMProviders";
 import AdminBoostOrders from "@/pages/AdminBoostOrders";
 import AdminBoostPricing from "@/pages/AdminBoostPricing";
+import AdminBillPricing from "@/pages/AdminBillPricing";
 
 
 import AboutUs from "@/pages/about";
@@ -56,6 +57,11 @@ import RefundPolicy from "@/pages/refund-policy";
 import TermsOfService from "@/pages/terms";
 import FAQ from "@/pages/faq";
 import ContactUs from "@/pages/contact";
+
+import BillsHub from "@/pages/bills";
+import BillsAirtime from "@/pages/bills-airtime";
+import BillsData from "@/pages/bills-data";
+import BillsHistory from "@/pages/bills-history";
 
 const queryClient = new QueryClient();
 
@@ -254,6 +260,11 @@ function Router() {
             )}
           />
 
+          <Route path="/bills" component={(props) => <ProtectedRoute component={BillsHub} {...props} />} />
+<Route path="/bills/airtime" component={(props) => <ProtectedRoute component={BillsAirtime} {...props} />} />
+<Route path="/bills/data" component={(props) => <ProtectedRoute component={BillsData} {...props} />} />
+<Route path="/bills/history" component={(props) => <ProtectedRoute component={BillsHistory} {...props} />} />
+
           {/* ── Admin routes ── */}
           <Route
             path="/admin/login"
@@ -291,6 +302,12 @@ function Router() {
               <ProtectedAdminRoute component={NumberPurchased} {...props} />
             )}
           />
+          <Route
+  path="/admin/bill-pricing"
+  component={(props) => (
+    <ProtectedAdminRoute component={AdminBillPricing} {...props} />
+  )}
+/>
           <Route
             path="/admin/users/:id"
             component={(props) => (

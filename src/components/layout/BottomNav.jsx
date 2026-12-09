@@ -6,15 +6,18 @@ import { cn } from "@/lib/utils";
 const tabs = [
   { name: "Home",     href: "/dashboard",       icon: LayoutDashboard },
   { name: "Number",      href: "/purchase-number", icon: ShoppingCart },
-  { name: "Boost",    href: "/boosting",        icon: Zap },           
+  { name: "Boost",    href: "/boosting",        icon: Zap },
   { name: "Wallet",   href: "/wallet",          icon: Wallet },
   { name: "Transfer", href: "/transfer",        icon: ArrowLeftRight },
 ];
 export function BottomNav() {
   const [location] = useLocation();
 
+  // The admin area has its own sidebar, so never show the user bottom bar there
+  if (location.startsWith("/admin")) return null;
+
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-card/95 backdrop-blur-xl border-t border-border">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-card/95 backdrop-blur-xl border-t border-border pb-[env(safe-area-inset-bottom)]">
       <div className="flex items-center justify-around px-2 py-2">
         {tabs.map((tab) => {
           const Icon = tab.icon;
